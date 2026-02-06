@@ -1,3 +1,6 @@
+// 交叉编译修复：必须在所有头文件之前包含
+#include "cross_compile_fix.h"
+
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 #include <pybind11/numpy.h>

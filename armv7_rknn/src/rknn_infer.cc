@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdexcept>
+#include <chrono>
 
 RKNNInfer::RKNNInfer(const std::string& model_path) 
     : model_path_(model_path), ctx_(0), initialized_(false),
@@ -145,7 +146,18 @@ std::vector<std::vector<float>> RKNNInfer::infer(const std::vector<uint8_t>& inp
     }
     
     // 执行推理
-    ret = rknn_run(ctx_, NULL);
+    auto start_time = std::chrono::high_resolution_clock::now();
+    int number=100;
+    while (number) {
+        ret = rknn_run(ctx_, NULL);
+        number--;
+    }
+    auto end_time = std::chrono::high_resolution_clock::now();
+    
+    // 计算推理耗时
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end_time - start_time);
+    printf("Inference time: %.2f ms\n", duration.count() / 100000.0);
+    
     if (ret < 0) {
         throw std::runtime_error("rknn_run failed with error: " + std::to_string(ret));
     }

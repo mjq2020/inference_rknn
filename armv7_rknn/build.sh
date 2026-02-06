@@ -18,13 +18,13 @@ if [[ "$CURRENT_ARCH" != "armv7l" && "$TARGET_ARCH" == "armv7l" ]]; then
     echo "检测到需要交叉编译到ARM平台"
     
     # 检查交叉编译工具链
-    if ! command -v arm-linux-gnueabihf-g++ &> /dev/null; then
+    if ! command -v /home/dq/github/RV1126B_Linux_IPC_SDK/tools/linux/toolchain/arm-rockchip1240-linux-gnueabihf/bin/arm-rockchip1240-linux-gnueabihf-g++ &> /dev/null; then
         echo "错误: 未找到ARM交叉编译工具链"
         echo "请安装: sudo apt-get install gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf"
         exit 1
     fi
     
-    export ARM_CXX=arm-linux-gnueabihf-g++
+    export ARM_CXX=/home/dq/github/RV1126B_Linux_IPC_SDK/tools/linux/toolchain/arm-rockchip1240-linux-gnueabihf/bin/arm-rockchip1240-linux-gnueabihf-g++
     echo "使用交叉编译器: $ARM_CXX"
 fi
 
@@ -73,6 +73,12 @@ fi
 echo "RKNN库文件信息:"
 file lib/librknnrt.so
 
+# ARM交叉编译：修补Python头文件
+if [[ "$CURRENT_ARCH" != "armv7l" && "$TARGET_ARCH" == "armv7l" ]]; then
+    echo "修补Python头文件以支持交叉编译..."
+    ./patch_python_headers.sh
+fi
+
 # 清理之前的编译文件
 echo "清理之前的编译文件..."
 make clean
@@ -94,6 +100,17 @@ if [ -f rknn_infer*.so ]; then
     # 显示编译的库文件架构信息
     echo "编译的Python扩展架构信息:"
     file rknn_infer*.so
+    
+    # 如果是交叉编译，显示依赖信息
+    if [[ "$CURRENT_ARCH" != "$TARGET_ARCH" ]]; then
+        echo ""
+        echo "动态库依赖检查:"
+        readelf -d rknn_infer*.so | grep NEEDED || true
+        echo ""
+        echo "注意：请确保ARM设备上有以下库："
+        echo "  - librknnrt.so（在lib/目录）"
+        echo "  - ARM标准库（通常已预装）"
+    fi
 else
     echo "✗ Python扩展编译失败"
     exit 1
@@ -122,5 +139,20 @@ echo "   output = infer.run(input_array)"
 
 if [[ "$CURRENT_ARCH" != "$TARGET_ARCH" ]]; then
     echo ""
-    echo "注意: 这是交叉编译的结果，请在ARM平台上运行测试"
+    echo "=========================================="
+    echo "交叉编译完成！"
+    echo "=========================================="
+    echo ""
+    echo "📦 生成的文件:"
+    ls -lh rknn_infer*.so
+    echo ""
+    echo "📤 部署到ARM设备:"
+    echo "   1. 复制文件到ARM设备:"
+    echo "      scp rknn_infer*.so lib/librknnrt.so user@arm-device:/path/to/"
+    echo ""
+    echo "   2. 在ARM设备上测试:"
+    echo "      python3 test_import_arm.py"
+    echo ""
+    echo "   详细部署指南请查看: DEPLOY_TO_ARM.md"
+    echo ""
 fi 
